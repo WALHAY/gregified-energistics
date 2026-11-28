@@ -1,4 +1,5 @@
 {
+  "required" : true,
   "package" : "com.walhay.gregifiedenergistics.mixins.gtceu",
   "refmap" : "mixins.gregifiedenergistics.refmap.json",
   "target" : "@env(DEFAULT)",
@@ -9,13 +10,13 @@
 	"metatileentities.DataAccessHatchMixin",
 	"metatileentities.DataBankMixin",
 	"metatileentities.OpticalDataHatchMixin",
+	"metatileentities.RecipeMapMultiblockControllerMixin",
 	"pipenet.block.BlockOpticalPipeMixin",
 	"pipenet.tile.TileEntityOpticalPipeMixin",
 	"pipenet.net.OpticalNetHandlerMixin",
 	"pipenet.net.OpticalRoutePathMixin",
 	"pipenet.net.OpticalNetWalkerMixin",
 	"pipenet.net.OpticalPipeNetMixin",
-	"recipes.RecipeMapMixin",
 	"metatileentity.MetaTileEntityMixin",
 	"metatileentity.MetaTileEntityHolderMixin"
   ],

@@ -6,8 +6,8 @@ repositories {
     exclusiveContent {
         forRepository {
             maven {
-                name 'CurseMaven'
-                url 'https://cursemaven.com'
+                name = 'CurseMaven'
+                url = 'https://cursemaven.com'
             }
         }
         filter {
@@ -17,8 +17,8 @@ repositories {
     exclusiveContent {
         forRepository {
             maven {
-                name 'Modrinth'
-                url 'https://api.modrinth.com/maven'
+                name = 'Modrinth'
+                url = 'https://api.modrinth.com/maven'
             }
         }
         filter {
@@ -26,10 +26,9 @@ repositories {
         }
     }
 	maven {
-        name 'BlameJared Maven'
-        url 'https://maven.blamejared.com'
+        name = 'BlameJared Maven'
+        url = 'https://maven.blamejared.com'
     }
-    mavenLocal() // Must be last for caching to work
 }
 
 dependencies {
@@ -69,11 +68,14 @@ dependencies {
     // implementation ('com.google.code.gson:gson:2.8.6') {
     //     transitive = false
     // }
+
+	api("com.cleanroommc:modularui:3.1.5") { transitive = false }
+
     implementation rfg.deobf("curse.maven:codechicken-lib-1-8-242818:2779848")
 
-    implementation rfg.deobf("curse.maven:gregtech-ce-unofficial-557242:5519022")
+	implementation rfg.deobf("curse.maven:ae2-extended-life-570458:6302098")
 
-    implementation rfg.deobf("curse.maven:applied-energistic-2-extended-life-570458:4646658")
+	implementation rfg.deobf('curse.maven:ae2fluidcraft-rework-unofficial-1404390:7742544')
 
     implementation 'mezz.jei:jei_1.12.2:4.16.1.302'
 }
