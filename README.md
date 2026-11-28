@@ -27,16 +27,16 @@ Install the mod on both client and server. The port targets Java 17 and Minecraf
 
 In-game, hover over either bus item in your inventory and hold **G** (the default GuideME key) to open its interactive setup guide.
 
-Install either bus in the Assembly Line's **data hatch position**, where a grate would sit. Keep the regular ULV item input buses and fluid input hatches. Connect an ME cable to the front of the addon bus and route the Assembly Line's outputs back into ME to complete crafting jobs.
+Replace the **first ULV item input bus**, directly under the controller's slice, with either ME bus. It holds the first recipe ingredient. Keep the remaining ULV item input buses, fluid input hatches, and the native GregTech data hatch if research is enabled. Connect an ME cable to the front of the addon bus and route the Assembly Line's outputs back into ME to complete crafting jobs.
 
 | Machine | Tier | Pattern source |
 | --- | --- | --- |
 | ME Assembly Line Bus | LuV | Researched Data Sticks and AE2 processing patterns inserted into the bus |
 | ME Assembly Line Optical Bus | ZPM | Recipes authorized by a powered GregTech Data Bank through its optical transmitter |
 
-Both buses are crafted in the Assembly Line. The LuV recipe uses scanner research and the ZPM upgrade uses Research Station research. With GregTech research disabled, the data hatch position remains optional and the LuV bus can use manually encoded processing patterns.
+Both buses are crafted in the Assembly Line. The LuV recipe uses scanner research and the ZPM upgrade uses Research Station research. With GregTech research disabled, leave a grate in the data hatch position. The LuV bus can use manually encoded processing patterns in either mode.
 
-Data Sticks and the Data Bank generate AE2 processing patterns from the GregTech recipe, including its fluid inputs. For manually encoded patterns, use the same item and fluid order as the GregTech recipe and supply its research data in the bus when required. The bus follows GregTech's destination order and checks that every input can fit before it accepts a craft. With ordered Assembly Line fluids enabled, use one single-tank input hatch per recipe fluid.
+Data Sticks in the LuV bus and recipes from the Data Bank generate AE2 processing patterns, including their fluid inputs. Use the same item and fluid order as the GregTech recipe when encoding patterns manually. GregTech checks research through the Assembly Line's own data hatch. The bus follows GregTech's destination order and checks that every input can fit before it accepts a craft. With ordered Assembly Line fluids enabled, use one single-tank input hatch per recipe fluid.
 
 The optical port starts on the side opposite the ME connection. Use a screwdriver on another side of the optical bus to select that side. Use the bus UI to change blocking mode or select an alternative ingredient for a recipe. Hover over a substitution to see the recipe ID. Sneak-right-click with an AE2 Memory Card to copy substitutions and right-click with the card to paste them.
 

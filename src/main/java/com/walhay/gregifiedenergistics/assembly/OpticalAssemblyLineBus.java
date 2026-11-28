@@ -7,6 +7,7 @@ import com.gregtechceu.gtceu.api.pattern.util.RelativeDirection;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.common.blockentity.OpticalPipeBlockEntity;
 import com.gregtechceu.gtceu.common.pipelike.optical.OpticalRoutePath;
+import com.gregtechceu.gtceu.common.recipe.condition.ResearchCondition;
 import com.lowdragmc.lowdraglib.syncdata.field.ManagedFieldHolder;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -101,7 +102,7 @@ public final class OpticalAssemblyLineBus extends AssemblyLineBus implements IOp
 
         Map<ResourceLocation, GTRecipe> recipes = new LinkedHashMap<>();
         getLevel().getRecipeManager().getAllRecipesFor(ASSEMBLY_LINE_RECIPES).stream()
-                .filter(AssemblyLineBus::requiresResearch)
+                .filter(OpticalAssemblyLineBus::requiresResearch)
                 .sorted(Comparator.comparing(GTRecipe::getId))
                 .filter(recipe -> transmitter.isRecipeAvailable(recipe, new ArrayList<>(List.of(this))))
                 .forEach(recipe -> recipes.put(recipe.id, recipe));
@@ -118,6 +119,21 @@ public final class OpticalAssemblyLineBus extends AssemblyLineBus implements IOp
                 opticalSide().getOpposite());
         var access = handler.orElse(null);
         return access != null && access.isRecipeAvailable(recipe, seen);
+    }
+
+    private static boolean requiresResearch(GTRecipe recipe) {
+        return recipe.conditions.stream().anyMatch(ResearchCondition.class::isInstance);
+    }
+
+    @Override
+    public boolean isCreative() {
+        return false;
+    }
+
+    @Override
+    public GTRecipe modifyRecipe(GTRecipe recipe) {
+        // The line's native data hatch authorizes recipes. This connection supplies patterns to ME.
+        return recipe;
     }
 
     @Override

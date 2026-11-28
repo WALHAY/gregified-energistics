@@ -5,7 +5,6 @@ import com.gregtechceu.gtceu.api.addon.IGTAddon;
 import com.gregtechceu.gtceu.api.pattern.Predicates;
 import com.gregtechceu.gtceu.api.registry.registrate.GTRegistrate;
 import com.gregtechceu.gtceu.common.data.machines.GTMultiMachines;
-import com.gregtechceu.gtceu.config.ConfigHolder;
 import com.walhay.gregifiedenergistics.loader.recipes.GregifiedEnergisticsRecipes;
 import com.walhay.gregifiedenergistics.mixin.BlockPatternAccessor;
 import net.minecraft.data.recipes.FinishedRecipe;
@@ -26,17 +25,12 @@ public final class GregifiedEnergisticsAddon implements IGTAddon {
         var original = definition.getPatternFactory();
         definition.setPatternFactory(() -> {
             var pattern = original.get();
-            if (!ConfigHolder.INSTANCE.machines.enableResearch) {
-                var layers = ((BlockPatternAccessor) pattern).gregifiedenergistics$getBlockMatches();
-                var dataGrates = layers[1][2][0];
-                var optionalBus = dataGrates.or(Predicates.blocks(
-                        GregifiedEnergisticsMachines.ME_ASSEMBLY_LINE_BUS.getBlock(),
-                        GregifiedEnergisticsMachines.ME_ASSEMBLY_LINE_OPTICAL_BUS.getBlock())
-                        .setMaxGlobalLimited(1)).sort();
-                // The rear aisles share the original data-hatch predicate at their D positions.
-                layers[1][2][0] = optionalBus;
-                layers[2][2][0] = optionalBus;
-            }
+            var aisles = ((BlockPatternAccessor) pattern).gregifiedenergistics$getBlockMatches();
+            // In the controller aisle, the bottom row is FIF. Only this I accepts an ME bus.
+            var firstInput = aisles[0][0][1];
+            aisles[0][0][1] = firstInput.or(Predicates.blocks(
+                    GregifiedEnergisticsMachines.ME_ASSEMBLY_LINE_BUS.getBlock(),
+                    GregifiedEnergisticsMachines.ME_ASSEMBLY_LINE_OPTICAL_BUS.getBlock()));
             return pattern;
         });
     }

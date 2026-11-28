@@ -1,8 +1,9 @@
 {
   "block.gregifiedenergistics.me_assembly_line_bus": "ME Assembly Line Bus",
   "block.gregifiedenergistics.me_assembly_line_optical_bus": "ME Assembly Line Optical Bus",
-  "gregifiedenergistics.bus.tooltip": "Fits the Assembly Line data hatch position. Supplies ordered inputs from Data Sticks and AE2 processing patterns.",
-  "gregifiedenergistics.optical_bus.tooltip": "Fits the Assembly Line data hatch position. Supplies ordered inputs for recipes available through optical pipes.",
+  "gregifiedenergistics.bus.tooltip": "Replaces the first ULV input bus in an Assembly Line. Supplies ordered inputs from Data Sticks and AE2 processing patterns.",
+  "gregifiedenergistics.optical_bus.tooltip": "Replaces the first ULV input bus in an Assembly Line. Supplies ordered inputs for recipes available through optical pipes.",
+  "gregifiedenergistics.first_item_input": "First item input",
   "gregifiedenergistics.assembly_line_settings": "Assembly Line Substitutions",
   "gregifiedenergistics.enabled": "Enabled",
   "gregifiedenergistics.disabled": "Disabled",

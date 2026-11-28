@@ -1,8 +1,9 @@
 {
   "block.gregifiedenergistics.me_assembly_line_bus": "МЭ-шина сборочной линии",
   "block.gregifiedenergistics.me_assembly_line_optical_bus": "Оптическая МЭ-шина сборочной линии",
-  "gregifiedenergistics.bus.tooltip": "Устанавливается на место люка доступа к данным. Подаёт ингредиенты по порядку из рецептов на носителях данных и в шаблонах обработки AE2.",
-  "gregifiedenergistics.optical_bus.tooltip": "Устанавливается на место люка доступа к данным. Подаёт ингредиенты по порядку для рецептов, доступных по оптическим трубам.",
+  "gregifiedenergistics.bus.tooltip": "Заменяет первую входную шину ULV сборочной линии. Подаёт ингредиенты по порядку из рецептов на носителях данных и в шаблонах обработки AE2.",
+  "gregifiedenergistics.optical_bus.tooltip": "Заменяет первую входную шину ULV сборочной линии. Подаёт ингредиенты по порядку для рецептов, доступных по оптическим трубам.",
+  "gregifiedenergistics.first_item_input": "Первый входной слот",
   "gregifiedenergistics.assembly_line_settings": "Замены ингредиентов сборочной линии",
   "gregifiedenergistics.enabled": "Включено",
   "gregifiedenergistics.disabled": "Выключено",

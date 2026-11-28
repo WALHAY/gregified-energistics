@@ -9,7 +9,6 @@ import appeng.api.networking.crafting.ICraftingProvider;
 import appeng.api.stacks.KeyCounter;
 import appeng.crafting.pattern.AEProcessingPattern;
 import com.gregtechceu.gtceu.api.capability.IControllable;
-import com.gregtechceu.gtceu.api.capability.IDataAccessHatch;
 import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.capability.recipe.IRecipeHandler;
@@ -19,13 +18,13 @@ import com.gregtechceu.gtceu.api.gui.widget.SlotWidget;
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
 import com.gregtechceu.gtceu.api.machine.feature.IDropSaveMachine;
 import com.gregtechceu.gtceu.api.machine.feature.IInteractedMachine;
+import com.gregtechceu.gtceu.api.machine.feature.IMachineLife;
 import com.gregtechceu.gtceu.api.machine.feature.multiblock.IMultiController;
 import com.gregtechceu.gtceu.api.machine.multiblock.part.TieredPartMachine;
+import com.gregtechceu.gtceu.api.machine.trait.NotifiableItemStackHandler;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.common.machine.multiblock.electric.AssemblyLineMachine;
-import com.gregtechceu.gtceu.common.recipe.condition.ResearchCondition;
 import com.gregtechceu.gtceu.common.machine.owner.MachineOwner;
-import com.gregtechceu.gtceu.config.ConfigHolder;
 import com.gregtechceu.gtceu.integration.ae2.machine.feature.IGridConnectedMachine;
 import com.gregtechceu.gtceu.integration.ae2.machine.trait.GridNodeHolder;
 import com.gregtechceu.gtceu.utils.ResearchManager;
@@ -57,7 +56,6 @@ import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Collection;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -69,7 +67,8 @@ import static com.gregtechceu.gtceu.api.GTValues.LuV;
 import static com.gregtechceu.gtceu.common.data.GTRecipeTypes.ASSEMBLY_LINE_RECIPES;
 
 public class AssemblyLineBus extends TieredPartMachine
-        implements ICraftingProvider, IGridConnectedMachine, IDataAccessHatch, IDropSaveMachine, IInteractedMachine, IControllable {
+        implements ICraftingProvider, IGridConnectedMachine, IDropSaveMachine, IInteractedMachine, IControllable,
+        IMachineLife {
 
     protected static final ManagedFieldHolder FIELDS =
             new ManagedFieldHolder(AssemblyLineBus.class, MANAGED_FIELD_HOLDER);
@@ -92,6 +91,8 @@ public class AssemblyLineBus extends TieredPartMachine
     private int sourceSlots;
 
     private final ItemStackHandler sources;
+    @Persisted
+    private final NotifiableItemStackHandler inputInventory;
     private final AssemblyLineInputQueue queue = new AssemblyLineInputQueue(this::onChanged);
     private final CompoundTag choices = new CompoundTag();
     private Map<ResourceLocation, GTRecipe> researchRecipes = Map.of();
@@ -104,6 +105,7 @@ public class AssemblyLineBus extends TieredPartMachine
 
     protected AssemblyLineBus(IMachineBlockEntity holder, int tier, int slots) {
         super(holder, tier);
+        inputInventory = new NotifiableItemStackHandler(this, 1, IO.IN);
         sourceSlots = slots;
         sources = new ItemStackHandler(slots) {
             @Override
@@ -178,6 +180,11 @@ public class AssemblyLineBus extends TieredPartMachine
     }
 
     @Override
+    public void onMachineRemoved() {
+        clearInventory(inputInventory.storage);
+    }
+
+    @Override
     public void addedToController(IMultiController controller) {
         super.addedToController(controller);
         patternsDirty = true;
@@ -245,28 +252,6 @@ public class AssemblyLineBus extends TieredPartMachine
             patterns = updated;
             ICraftingProvider.requestUpdate(getMainNode());
         }
-    }
-
-    @Override
-    public boolean isRecipeAvailable(GTRecipe recipe, Collection<IDataAccessHatch> seen) {
-        seen.add(this);
-        return !requiresResearch(recipe) || researchRecipes.containsKey(recipe.id);
-    }
-
-    protected static boolean requiresResearch(GTRecipe recipe) {
-        return recipe.conditions.stream().anyMatch(ResearchCondition.class::isInstance);
-    }
-
-    @Override
-    public boolean isCreative() {
-        return false;
-    }
-
-    @Override
-    public GTRecipe modifyRecipe(GTRecipe recipe) {
-        if (recipe.recipeType != ASSEMBLY_LINE_RECIPES ||
-                !ConfigHolder.INSTANCE.machines.enableResearch) return recipe;
-        return IDataAccessHatch.super.modifyRecipe(recipe);
     }
 
     @Override
@@ -423,7 +408,7 @@ public class AssemblyLineBus extends TieredPartMachine
     @Override
     public Widget createUIWidget() {
         int controlsY = sourceSlots > 0 ? 89 : 15;
-        var ui = new WidgetGroup(0, 0, 182, controlsY + 68);
+        var ui = new WidgetGroup(0, 0, 182, controlsY + 88);
         ui.addWidget(new LabelWidget(5, 3, () -> online ? "gtceu.gui.me_network.online" :
                 "gtceu.gui.me_network.offline"));
         if (isRemote() && sources.getSlots() != sourceSlots) sources.setSize(sourceSlots);
@@ -448,7 +433,10 @@ public class AssemblyLineBus extends TieredPartMachine
                     blockingMode = (blockingMode + 1) % 3;
                     onChanged();
                 }));
-        ui.addWidget(new SubstitutionWidget(this, controlsY + 20));
+        ui.addWidget(new SlotWidget(inputInventory.storage, 0, 5, controlsY + 20, true, true)
+                .setBackground(GuiTextures.SLOT));
+        ui.addWidget(new LabelWidget(28, controlsY + 25, "gregifiedenergistics.first_item_input"));
+        ui.addWidget(new SubstitutionWidget(this, controlsY + 40));
         return ui;
     }
 
