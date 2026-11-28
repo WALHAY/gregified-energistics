@@ -3,6 +3,7 @@ package com.walhay.gregifiedenergistics.assembly;
 import com.gregtechceu.gtceu.api.capability.IDataAccessHatch;
 import com.gregtechceu.gtceu.api.capability.IOpticalDataAccessHatch;
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
+import com.gregtechceu.gtceu.api.pattern.util.RelativeDirection;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.common.blockentity.OpticalPipeBlockEntity;
 import com.gregtechceu.gtceu.common.pipelike.optical.OpticalRoutePath;
@@ -14,6 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraftforge.common.util.LazyOptional;
 import org.jetbrains.annotations.Nullable;
@@ -30,6 +32,9 @@ import static com.gregtechceu.gtceu.api.capability.forge.GTCapability.CAPABILITY
 import static com.gregtechceu.gtceu.common.data.GTRecipeTypes.ASSEMBLY_LINE_RECIPES;
 
 public final class OpticalAssemblyLineBus extends AssemblyLineBus implements IOpticalDataAccessHatch {
+
+    public static final EnumProperty<RelativeDirection> OPTICAL_PORT =
+            EnumProperty.create("optical_port", RelativeDirection.class, side -> side != RelativeDirection.FRONT);
 
     private static final ManagedFieldHolder OPTICAL_FIELDS =
             new ManagedFieldHolder(OpticalAssemblyLineBus.class, FIELDS);
@@ -52,7 +57,23 @@ public final class OpticalAssemblyLineBus extends AssemblyLineBus implements IOp
     }
 
     private Direction opticalSide() {
-        return opticalSide == null ? getFrontFacing().getOpposite() : opticalSide;
+        return opticalSide(getFrontFacing());
+    }
+
+    private Direction opticalSide(Direction frontFacing) {
+        return opticalSide == null || opticalSide == frontFacing ? frontFacing.getOpposite() : opticalSide;
+    }
+
+    private void updateOpticalPortModel(Direction frontFacing) {
+        var opticalFace = opticalSide(frontFacing);
+        var state = getRenderState();
+        // Both vertical blockstate variants turn the top of the model toward north.
+        for (var side : OPTICAL_PORT.getPossibleValues()) {
+            if (side.getRelative(frontFacing, Direction.NORTH, false) == opticalFace) {
+                if (state.getValue(OPTICAL_PORT) != side) setRenderState(state.setValue(OPTICAL_PORT, side));
+                return;
+            }
+        }
     }
 
     @Nullable
@@ -106,6 +127,7 @@ public final class OpticalAssemblyLineBus extends AssemblyLineBus implements IOp
             opticalSide = null;
             onChanged();
         }
+        updateOpticalPortModel(newFacing);
     }
 
     @Override
@@ -114,6 +136,7 @@ public final class OpticalAssemblyLineBus extends AssemblyLineBus implements IOp
         if (gridSide == getFrontFacing()) return InteractionResult.PASS;
         if (!isRemote()) {
             opticalSide = gridSide;
+            updateOpticalPortModel(getFrontFacing());
             onChanged();
             invalidatePatterns();
             player.displayClientMessage(Component.translatable("gregifiedenergistics.optical_side",
@@ -130,5 +153,6 @@ public final class OpticalAssemblyLineBus extends AssemblyLineBus implements IOp
     @Override
     protected void loadBusSettings(CompoundTag tag) {
         opticalSide = Direction.byName(tag.getString("OpticalSide"));
+        updateOpticalPortModel(getFrontFacing());
     }
 }

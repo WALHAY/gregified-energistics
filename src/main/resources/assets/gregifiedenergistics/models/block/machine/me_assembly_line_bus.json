@@ -15,7 +15,7 @@
           "bottom": "gtceu:block/casings/voltage/luv/bottom",
           "top": "gtceu:block/casings/voltage/luv/top",
           "side": "gtceu:block/casings/voltage/luv/side",
-          "overlay": "gregifiedenergistics:block/overlay/machine/me_assembly_line_bus"
+          "overlay": "gtceu:block/overlay/appeng/me_buffer_hatch"
         }
       }
     },
@@ -26,7 +26,7 @@
           "bottom": "gtceu:block/casings/voltage/luv/bottom",
           "top": "gtceu:block/casings/voltage/luv/top",
           "side": "gtceu:block/casings/voltage/luv/side",
-          "overlay": "gregifiedenergistics:block/overlay/machine/me_assembly_line_bus"
+          "overlay": "gtceu:block/overlay/appeng/me_buffer_hatch"
         }
       }
     },
@@ -37,7 +37,7 @@
           "bottom": "gtceu:block/casings/voltage/luv/bottom",
           "top": "gtceu:block/casings/voltage/luv/top",
           "side": "gtceu:block/casings/voltage/luv/side",
-          "overlay": "gregifiedenergistics:block/overlay/machine/me_assembly_line_bus"
+          "overlay": "gtceu:block/overlay/appeng/me_buffer_hatch"
         }
       }
     },
@@ -48,7 +48,7 @@
           "bottom": "gtceu:block/casings/voltage/luv/bottom",
           "top": "gtceu:block/casings/voltage/luv/top",
           "side": "gtceu:block/casings/voltage/luv/side",
-          "overlay": "gregifiedenergistics:block/overlay/machine/me_assembly_line_bus"
+          "overlay": "gtceu:block/overlay/appeng/me_buffer_hatch"
         }
       }
     }

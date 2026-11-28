@@ -10,6 +10,7 @@ import appeng.crafting.pattern.AEProcessingPattern;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.machine.MachineDefinition;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
+import com.gregtechceu.gtceu.api.pattern.util.RelativeDirection;
 import com.gregtechceu.gtceu.common.blockentity.OpticalPipeBlockEntity;
 import com.gregtechceu.gtceu.common.data.GTItems;
 import com.gregtechceu.gtceu.common.machine.multiblock.electric.AssemblyLineMachine;
@@ -28,10 +29,13 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.templates.FluidTank;
@@ -146,6 +150,46 @@ public final class AssemblyLineGameTests {
             var patterns = line.bus().getMainNode().getGrid().getCraftingService().getCraftingFor(output);
             helper.assertTrue(patterns.isEmpty(), "The grid kept a recipe after the optical connection was broken");
         }).thenSucceed();
+    }
+
+    @GameTest(template = "arena")
+    public static void opticalOverlayFollowsTheConfiguredFace(GameTestHelper helper) {
+        var position = new BlockPos(1, 1, 1);
+        helper.setBlock(position, ME_ASSEMBLY_LINE_OPTICAL_BUS.getBlock());
+        var bus = machine(helper, position, OpticalAssemblyLineBus.class);
+        bus.setFrontFacing(Direction.NORTH);
+        var property = OpticalAssemblyLineBus.OPTICAL_PORT;
+        helper.assertTrue(bus.getRenderState().getValue(property) == RelativeDirection.BACK,
+                "The optical overlay should start opposite the ME face");
+
+        var player = helper.makeMockPlayer();
+        var hit = new BlockHitResult(Vec3.atCenterOf(bus.getPos()), Direction.EAST, bus.getPos(), false);
+        bus.onScrewdriverClick(player, InteractionHand.MAIN_HAND, Direction.EAST, hit);
+        helper.assertTrue(bus.getRenderState().getValue(property) == RelativeDirection.RIGHT,
+                "The overlay should follow the screwdriver selection");
+
+        bus.setFrontFacing(Direction.UP);
+        helper.assertTrue(bus.getRenderState().getValue(property) == RelativeDirection.LEFT,
+                "The overlay should stay on the east face when the ME face points up");
+        var saved = new CompoundTag();
+        bus.saveToItem(saved);
+        bus.setFrontFacing(Direction.EAST);
+        helper.assertTrue(bus.getRenderState().getValue(property) == RelativeDirection.BACK,
+                "The optical port should move to the back when the ME face takes its side");
+
+        bus.setFrontFacing(Direction.UP);
+        bus.loadFromItem(saved);
+        helper.assertTrue(bus.getRenderState().getValue(property) == RelativeDirection.LEFT,
+                "The overlay should follow the optical side saved on the item");
+
+        hit = new BlockHitResult(Vec3.atCenterOf(bus.getPos()), Direction.NORTH, bus.getPos(), false);
+        bus.onScrewdriverClick(player, InteractionHand.MAIN_HAND, Direction.NORTH, hit);
+        helper.assertTrue(bus.getRenderState().getValue(property) == RelativeDirection.UP,
+                "The model's top should point north when the ME face points up");
+        bus.setFrontFacing(Direction.DOWN);
+        helper.assertTrue(bus.getRenderState().getValue(property) == RelativeDirection.UP,
+                "The model's top should still point north when the ME face points down");
+        helper.succeed();
     }
 
     @GameTest(template = "arena")

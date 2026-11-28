@@ -7,48 +7,73 @@
     "top",
     "side"
   ],
+  "multipart": [
+    {
+      "when": {
+        "optical_port": "back"
+      },
+      "apply": {
+        "model": "gregifiedenergistics:block/overlay/optical_port",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "optical_port": "left"
+      },
+      "apply": {
+        "model": "gregifiedenergistics:block/overlay/optical_port",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "optical_port": "right"
+      },
+      "apply": {
+        "model": "gregifiedenergistics:block/overlay/optical_port",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "optical_port": "up"
+      },
+      "apply": {
+        "model": "gregifiedenergistics:block/overlay/optical_port",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "optical_port": "down"
+      },
+      "apply": {
+        "model": "gregifiedenergistics:block/overlay/optical_port",
+        "x": 90
+      }
+    }
+  ],
   "variants": {
-    "is_formed=false,is_painted=false": {
+    "is_painted=false": {
       "model": {
         "parent": "gtceu:block/machine/template/part/hatch_machine",
         "textures": {
           "bottom": "gtceu:block/casings/voltage/zpm/bottom",
           "top": "gtceu:block/casings/voltage/zpm/top",
           "side": "gtceu:block/casings/voltage/zpm/side",
-          "overlay": "gregifiedenergistics:block/overlay/machine/me_assembly_line_optical_bus"
+          "overlay": "gtceu:block/overlay/appeng/me_buffer_hatch"
         }
       }
     },
-    "is_formed=false,is_painted=true": {
+    "is_painted=true": {
       "model": {
         "parent": "gtceu:block/machine/template/part/hatch_machine_color_ring",
         "textures": {
           "bottom": "gtceu:block/casings/voltage/zpm/bottom",
           "top": "gtceu:block/casings/voltage/zpm/top",
           "side": "gtceu:block/casings/voltage/zpm/side",
-          "overlay": "gregifiedenergistics:block/overlay/machine/me_assembly_line_optical_bus"
-        }
-      }
-    },
-    "is_formed=true,is_painted=false": {
-      "model": {
-        "parent": "gtceu:block/machine/template/part/hatch_machine",
-        "textures": {
-          "bottom": "gtceu:block/casings/voltage/zpm/bottom",
-          "top": "gtceu:block/casings/voltage/zpm/top",
-          "side": "gtceu:block/casings/voltage/zpm/side",
-          "overlay": "gregifiedenergistics:block/overlay/machine/me_assembly_line_optical_bus"
-        }
-      }
-    },
-    "is_formed=true,is_painted=true": {
-      "model": {
-        "parent": "gtceu:block/machine/template/part/hatch_machine_color_ring",
-        "textures": {
-          "bottom": "gtceu:block/casings/voltage/zpm/bottom",
-          "top": "gtceu:block/casings/voltage/zpm/top",
-          "side": "gtceu:block/casings/voltage/zpm/side",
-          "overlay": "gregifiedenergistics:block/overlay/machine/me_assembly_line_optical_bus"
+          "overlay": "gtceu:block/overlay/appeng/me_buffer_hatch"
         }
       }
     }

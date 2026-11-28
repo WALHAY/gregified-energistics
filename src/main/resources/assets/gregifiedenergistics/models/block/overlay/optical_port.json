@@ -1,0 +1,24 @@
+{
+  "textures": {
+    "overlay": "gtceu:block/overlay/machine/overlay_data_hatch_optical",
+    "emissive": "gtceu:block/overlay/machine/overlay_data_hatch_optical_emissive"
+  },
+  "elements": [
+    {
+      "from": [0, 0, -0.01],
+      "to": [16, 16, -0.01],
+      "faces": {
+        "north": { "texture": "#overlay", "cullface": "north" }
+      }
+    },
+    {
+      "from": [0, 0, -0.02],
+      "to": [16, 16, -0.02],
+      "forge_data": { "block_light": 15, "sky_light": 15 },
+      "shade": false,
+      "faces": {
+        "north": { "texture": "#emissive", "cullface": "north", "tintindex": -101 }
+      }
+    }
+  ]
+}
