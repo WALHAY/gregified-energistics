@@ -1,0 +1,18 @@
+{
+  "block.gregifiedenergistics.me_assembly_line_bus": "ME Assembly Line Bus",
+  "block.gregifiedenergistics.me_assembly_line_optical_bus": "ME Assembly Line Optical Bus",
+  "gregifiedenergistics.bus.tooltip": "Fits the Assembly Line data hatch position. Supplies ordered inputs from Data Sticks and AE2 processing patterns.",
+  "gregifiedenergistics.optical_bus.tooltip": "Fits the Assembly Line data hatch position. Supplies ordered inputs for recipes available through optical pipes.",
+  "gregifiedenergistics.assembly_line_settings": "Assembly Line Substitutions",
+  "gregifiedenergistics.enabled": "Enabled",
+  "gregifiedenergistics.disabled": "Disabled",
+  "gregifiedenergistics.blocking.0": "No blocking",
+  "gregifiedenergistics.blocking.1": "Block on inputs",
+  "gregifiedenergistics.blocking.2": "Block while crafting",
+  "gregifiedenergistics.optical_side": "Optical side: %s",
+  "gregifiedenergistics.substitutions.previous": "Previous ingredient",
+  "gregifiedenergistics.substitutions.next": "Next ingredient",
+  "gregifiedenergistics.substitutions.cycle": "Change ingredient",
+  "gregifiedenergistics.substitutions.current": "%s/%s · Slot %s · %s",
+  "gregifiedenergistics.substitutions.empty": "No ingredient substitutions"
+}

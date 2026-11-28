@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "gregifiedenergistics:block/machine/me_assembly_line_optical_bus",
+      "x": 90
+    },
+    "facing=east": {
+      "model": "gregifiedenergistics:block/machine/me_assembly_line_optical_bus",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "gregifiedenergistics:block/machine/me_assembly_line_optical_bus"
+    },
+    "facing=south": {
+      "model": "gregifiedenergistics:block/machine/me_assembly_line_optical_bus",
+      "y": 180
+    },
+    "facing=up": {
+      "model": "gregifiedenergistics:block/machine/me_assembly_line_optical_bus",
+      "x": 270,
+      "gtceu:z": 180
+    },
+    "facing=west": {
+      "model": "gregifiedenergistics:block/machine/me_assembly_line_optical_bus",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "block.gregifiedenergistics.me_assembly_line_bus": "МЭ-шина сборочной линии",
+  "block.gregifiedenergistics.me_assembly_line_optical_bus": "Оптическая МЭ-шина сборочной линии",
+  "gregifiedenergistics.bus.tooltip": "Устанавливается на место люка доступа к данным. Подаёт ингредиенты по порядку из рецептов на носителях данных и в шаблонах обработки AE2.",
+  "gregifiedenergistics.optical_bus.tooltip": "Устанавливается на место люка доступа к данным. Подаёт ингредиенты по порядку для рецептов, доступных по оптическим трубам.",
+  "gregifiedenergistics.assembly_line_settings": "Замены ингредиентов сборочной линии",
+  "gregifiedenergistics.enabled": "Включено",
+  "gregifiedenergistics.disabled": "Выключено",
+  "gregifiedenergistics.blocking.0": "Без блокировки",
+  "gregifiedenergistics.blocking.1": "При наличии входов",
+  "gregifiedenergistics.blocking.2": "Во время работы",
+  "gregifiedenergistics.optical_side": "Оптическая сторона: %s",
+  "gregifiedenergistics.substitutions.previous": "Предыдущий ингредиент",
+  "gregifiedenergistics.substitutions.next": "Следующий ингредиент",
+  "gregifiedenergistics.substitutions.cycle": "Заменить ингредиент",
+  "gregifiedenergistics.substitutions.current": "%s/%s · Слот %s · %s",
+  "gregifiedenergistics.substitutions.empty": "Нет замен ингредиентов"
+}

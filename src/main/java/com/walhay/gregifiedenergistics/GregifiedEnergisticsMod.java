@@ -1,45 +1,37 @@
 package com.walhay.gregifiedenergistics;
 
-import com.walhay.gregifiedenergistics.common.CommonProxy;
-import net.minecraft.util.ResourceLocation;
+import com.gregtechceu.gtceu.api.machine.MachineDefinition;
+import com.gregtechceu.gtceu.api.registry.registrate.GTRegistrate;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
+import com.gregtechceu.gtceu.common.data.GTCreativeModeTabs;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.common.Mod.EventHandler;
-import net.minecraftforge.fml.common.SidedProxy;
-import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+import net.minecraftforge.fml.config.ModConfig;
 
-@Mod(
-		modid = GregifiedEnergisticsMod.MOD_ID,
-		name = GregifiedEnergisticsMod.NAME,
-		version = GregifiedEnergisticsMod.VERSION,
-		dependencies = "required-after:gregtech@[2.9.0-voidstudio];"
-				+ "required-after:appliedenergistics2@[v0.56.7];"
-				+ "required-after:ae2fc@[2.7.10-unofficial,);"
-				+ "required-after:modularui@[3.1.5,);"
-				+ "required-after:mixinbooter@[10.2,);after:jei@[4.15.0,);")
-public class GregifiedEnergisticsMod {
-	public static final String MOD_ID = Tags.MOD_ID;
-	public static final String NAME = Tags.MOD_NAME;
-	public static final String VERSION = Tags.VERSION;
+@Mod(GregifiedEnergisticsMod.MOD_ID)
+public final class GregifiedEnergisticsMod {
 
-	@Mod.Instance
-	public static GregifiedEnergisticsMod INSTANCE;
+    public static final String MOD_ID = "gregifiedenergistics";
+    public static final GTRegistrate REGISTRATE = GTRegistrate.create(MOD_ID);
 
-	public static final Logger LOGGER = LogManager.getLogger(MOD_ID);
+    public GregifiedEnergisticsMod() {
+        REGISTRATE.registerRegistrate();
+        var bus = FMLJavaModLoadingContext.get().getModEventBus();
+        bus.addGenericListener(MachineDefinition.class, GregifiedEnergisticsMachines::register);
+        bus.addListener(this::addCreativeItems);
+        ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, GregifiedEnergisticsConfig.SPEC);
+    }
 
-	@SidedProxy(
-			modId = GregifiedEnergisticsMod.MOD_ID,
-			clientSide = "com.walhay.gregifiedenergistics.client.ClientProxy",
-			serverSide = "com.walhay.gregifiedenergistics.common.CommonProxy")
-	public static CommonProxy proxy;
+    private void addCreativeItems(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTab() == GTCreativeModeTabs.MACHINE.get()) {
+            event.accept(GregifiedEnergisticsMachines.ME_ASSEMBLY_LINE_BUS.asStack());
+            event.accept(GregifiedEnergisticsMachines.ME_ASSEMBLY_LINE_OPTICAL_BUS.asStack());
+        }
+    }
 
-	@EventHandler
-	public void preInit(FMLPreInitializationEvent event) {
-		proxy.preInit(event);
-	}
-
-	public static ResourceLocation gregifiedEnergisticsId(String path) {
-		return new ResourceLocation(GregifiedEnergisticsMod.MOD_ID, path);
-	}
+    public static ResourceLocation id(String path) {
+        return new ResourceLocation(MOD_ID, path);
+    }
 }

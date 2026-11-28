@@ -1,0 +1,301 @@
+package com.walhay.gregifiedenergistics.assembly;
+
+import appeng.api.crafting.PatternDetailsHelper;
+import appeng.api.stacks.AEFluidKey;
+import appeng.api.stacks.AEItemKey;
+import appeng.api.stacks.GenericStack;
+import appeng.api.stacks.KeyCounter;
+import appeng.core.definitions.AEBlocks;
+import appeng.crafting.pattern.AEProcessingPattern;
+import com.gregtechceu.gtceu.api.GTValues;
+import com.gregtechceu.gtceu.api.machine.MachineDefinition;
+import com.gregtechceu.gtceu.api.machine.MetaMachine;
+import com.gregtechceu.gtceu.common.blockentity.OpticalPipeBlockEntity;
+import com.gregtechceu.gtceu.common.data.GTItems;
+import com.gregtechceu.gtceu.common.machine.multiblock.electric.AssemblyLineMachine;
+import com.gregtechceu.gtceu.common.machine.multiblock.electric.research.DataBankMachine;
+import com.gregtechceu.gtceu.common.machine.multiblock.part.DataAccessHatchMachine;
+import com.gregtechceu.gtceu.common.machine.multiblock.part.EnergyHatchPartMachine;
+import com.gregtechceu.gtceu.common.machine.multiblock.part.FluidHatchPartMachine;
+import com.gregtechceu.gtceu.common.machine.multiblock.part.ItemBusPartMachine;
+import com.gregtechceu.gtceu.common.machine.multiblock.part.MaintenanceHatchPartMachine;
+import com.gregtechceu.gtceu.common.recipe.condition.ResearchCondition;
+import com.gregtechceu.gtceu.config.ConfigHolder;
+import com.gregtechceu.gtceu.utils.ResearchManager;
+import com.walhay.gregifiedenergistics.GregifiedEnergisticsMod;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.capability.templates.FluidTank;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.items.ItemStackHandler;
+
+import java.util.Arrays;
+import java.util.List;
+
+import static com.gregtechceu.gtceu.common.data.GTBlocks.*;
+import static com.gregtechceu.gtceu.common.data.GTMachines.*;
+import static com.gregtechceu.gtceu.common.data.GTRecipeTypes.ASSEMBLY_LINE_RECIPES;
+import static com.gregtechceu.gtceu.common.data.machines.GTMultiMachines.ASSEMBLY_LINE;
+import static com.gregtechceu.gtceu.common.data.machines.GTResearchMachines.*;
+import static com.walhay.gregifiedenergistics.GregifiedEnergisticsMachines.*;
+
+@GameTestHolder(GregifiedEnergisticsMod.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class AssemblyLineGameTests {
+
+    @GameTest(template = "arena", timeoutTicks = 120)
+    public static void dispatchesOrderedCpuInputs(GameTestHelper helper) {
+        var line = placeLine(helper, ME_ASSEMBLY_LINE_BUS);
+        var coal = new GenericStack(AEItemKey.of(Items.COAL), 2);
+        var iron = new GenericStack(AEItemKey.of(Items.IRON_INGOT), 3);
+        var water = new GenericStack(AEFluidKey.of(Fluids.WATER), 400);
+        var lava = new GenericStack(AEFluidKey.of(Fluids.LAVA), 300);
+        var output = new GenericStack(AEItemKey.of(Items.DIAMOND), 1);
+        var encoded = PatternDetailsHelper.encodeProcessingPattern(
+                new GenericStack[]{coal, water, iron, coal, lava}, new GenericStack[]{output});
+        installSources(line.bus(), encoded);
+
+        helper.succeedWhen(() -> {
+            helper.assertTrue(line.bus().getMainNode().isActive(), "The Assembly Line Bus has no ME channel");
+            var available = line.bus().getMainNode().getGrid().getCraftingService().getCraftingFor(output.what());
+            helper.assertTrue(available.size() == 1, "Encoded pattern was not advertised to the ME grid");
+            var pattern = (AEProcessingPattern) available.iterator().next();
+            var supplied = requestInputs(pattern);
+
+            line.fluids().get(1).tank.setFluidInTank(0, new FluidStack(Fluids.WATER, 100));
+            helper.assertFalse(line.bus().pushPattern(pattern, supplied), "Accepted a craft with a blocked hatch");
+            helper.assertTrue(line.items().get(0).getInventory().getStackInSlot(0).isEmpty(),
+                    "A rejected craft inserted its items");
+            line.fluids().get(1).tank.setFluidInTank(0, FluidStack.EMPTY);
+            helper.assertTrue(line.bus().pushPattern(pattern, supplied), "The provider refused a complete CPU request");
+            assertItem(helper, line.items().get(0), Items.COAL.getDefaultInstance(), 2);
+            assertItem(helper, line.items().get(1), Items.IRON_INGOT.getDefaultInstance(), 3);
+            assertItem(helper, line.items().get(2), Items.COAL.getDefaultInstance(), 2);
+            helper.assertTrue(line.fluids().get(0).tank.getFluidInTank(0).isFluidEqual(new FluidStack(Fluids.WATER, 1))
+                    && line.fluids().get(0).tank.getFluidInTank(0).getAmount() == 400, "Water was routed incorrectly");
+            helper.assertTrue(line.fluids().get(1).tank.getFluidInTank(0).isFluidEqual(new FluidStack(Fluids.LAVA, 1))
+                    && line.fluids().get(1).tank.getFluidInTank(0).getAmount() == 300, "Lava was routed incorrectly");
+        });
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 120)
+    public static void advertisesAndRestoresDataStickPattern(GameTestHelper helper) {
+        var line = placeLine(helper, ME_ASSEMBLY_LINE_BUS);
+        if (!ConfigHolder.INSTANCE.machines.enableResearch) {
+            helper.succeed();
+            return;
+        }
+        var dataStick = researchDataStick(helper);
+        installSources(line.bus(), dataStick);
+
+        helper.succeedWhen(() -> {
+            var patterns = line.bus().getAvailablePatterns();
+            helper.assertTrue(patterns.size() == 1, "Data Stick did not provide its recipe");
+            var pattern = (AEProcessingPattern) patterns.get(0);
+            var restored = PatternDetailsHelper.decodePattern(pattern.getDefinition(), helper.getLevel());
+            helper.assertTrue(pattern.equals(restored), "AE2 cannot restore the saved processing pattern");
+            var fluids = AssemblyLineInputs.read(pattern, requestInputs(pattern)).fluids();
+            helper.assertTrue(fluids.size() == 2 && fluids.get(0).amount() == 1152 && fluids.get(1).amount() == 1152,
+                    "The recipe's fluid quantities did not survive encoding");
+            var saved = new CompoundTag();
+            line.bus().saveToItem(saved);
+            var inventory = new ItemStackHandler();
+            inventory.deserializeNBT(saved.getCompound("GregifiedEnergistics").getCompound("Sources"));
+            helper.assertTrue(ItemStack.isSameItemSameTags(dataStick, inventory.getStackInSlot(0)),
+                    "Dismantling did not retain the researched Data Stick");
+        });
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 160)
+    public static void followsNativeOpticalDataBank(GameTestHelper helper) {
+        var line = placeLine(helper, ME_ASSEMBLY_LINE_OPTICAL_BUS);
+        if (!ConfigHolder.INSTANCE.machines.enableResearch || !ConfigHolder.INSTANCE.machines.enableMaintenance) {
+            helper.succeed();
+            return;
+        }
+
+        var tag = new CompoundTag();
+        var settings = new CompoundTag();
+        settings.putString("OpticalSide", "up");
+        tag.put("GregifiedEnergistics", settings);
+        line.bus().loadFromItem(tag);
+        var bank = placeBank(helper, researchDataStick(helper));
+
+        connectOpticalPipes(helper, List.of(
+                new BlockPos(3, 4, -2),
+                new BlockPos(3, 4, -1),
+                new BlockPos(3, 4, 0)));
+
+        var output = AEItemKey.of(ME_ASSEMBLY_LINE_BUS.getItem());
+        helper.startSequence().thenWaitUntil(() -> {
+            helper.assertTrue(bank.getRecipeLogic().isWorking(), "The Data Bank is not powered");
+            helper.assertTrue(line.bus().getMainNode().isActive(), "The optical bus has no ME channel");
+            var patterns = line.bus().getMainNode().getGrid().getCraftingService().getCraftingFor(output);
+            helper.assertTrue(patterns.size() == 1, "The optical Data Bank recipe is missing from ME");
+        }).thenExecute(() -> helper.setBlock(new BlockPos(3, 4, -1), Blocks.AIR)).thenWaitUntil(() -> {
+            var patterns = line.bus().getMainNode().getGrid().getCraftingService().getCraftingFor(output);
+            helper.assertTrue(patterns.isEmpty(), "The grid kept a recipe after the optical connection was broken");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = "arena")
+    public static void retainsUndeliveredRemainders(GameTestHelper helper) {
+        var queue = new AssemblyLineInputQueue(() -> {});
+        var inventory = new ItemStackHandler();
+        var tank = new FluidTank(4000);
+        var inputs = new AssemblyLineInputs(List.of(new GenericStack(AEItemKey.of(Items.COAL), 40)),
+                List.of(new GenericStack(AEFluidKey.of(Fluids.WATER), 3500)));
+        helper.assertTrue(queue.accept(inputs, List.of(inventory), List.of(tank)), "Initial simulation failed");
+        inventory.setStackInSlot(0, new ItemStack(Items.COAL, 54));
+        tank.fill(new FluidStack(Fluids.WATER, 3000), IFluidHandler.FluidAction.EXECUTE);
+        queue.deliver(List.of(inventory), List.of(tank));
+        helper.assertFalse(queue.isEmpty(), "Partial transfer lost the remaining inputs");
+
+        var saved = new CompoundTag();
+        queue.save(saved);
+        var restored = new AssemblyLineInputQueue(() -> {});
+        restored.load(saved);
+        restored.deliver(List.of(), List.of());
+        helper.assertFalse(restored.isEmpty(), "Detachment lost queued inputs");
+        var nextInventory = new ItemStackHandler();
+        var nextTank = new FluidTank(4000);
+        restored.deliver(List.of(nextInventory), List.of(nextTank));
+        helper.assertTrue(nextInventory.getStackInSlot(0).getCount() == 30, "Wrong item remainder after restart");
+        helper.assertTrue(nextTank.getFluidAmount() == 2500, "Wrong fluid remainder after restart");
+        helper.assertTrue(restored.isEmpty(), "The restored queue did not drain");
+        helper.succeed();
+    }
+
+    private static ItemStack researchDataStick(GameTestHelper helper) {
+        var id = GregifiedEnergisticsMod.id("assembly_line/me_assembly_line_bus");
+        var recipe = helper.getLevel().getRecipeManager().getAllRecipesFor(ASSEMBLY_LINE_RECIPES).stream()
+                .filter(candidate -> candidate.id.equals(id)).findFirst()
+                .orElseThrow(() -> new IllegalStateException("Missing registered Assembly Line Bus recipe"));
+        var research = recipe.conditions.stream().filter(ResearchCondition.class::isInstance)
+                .map(ResearchCondition.class::cast).findFirst().orElseThrow().getData().iterator().next();
+        var dataStick = GTItems.TOOL_DATA_STICK.asStack();
+        ResearchManager.writeResearchToNBT(dataStick.getOrCreateTag(), research.getResearchId(), ASSEMBLY_LINE_RECIPES);
+        return dataStick;
+    }
+
+    private static DataBankMachine placeBank(GameTestHelper helper, ItemStack dataStick) {
+        for (int z = -5; z <= -3; z++) {
+            for (int y = 3; y <= 5; y++) {
+                for (int x = 2; x <= 6; x++) {
+                    var block = x == 2 || x == 6 ? COMPUTER_HEAT_VENT.get() :
+                            z == -5 ? HIGH_POWER_CASING.get() : COMPUTER_CASING.get();
+                    helper.setBlock(new BlockPos(x, y, z), block);
+                }
+            }
+        }
+        var bankPos = new BlockPos(4, 4, -5);
+        helper.setBlock(bankPos, DATA_BANK.getBlock());
+        var bank = machine(helper, bankPos, DataBankMachine.class);
+        bank.setFrontFacing(Direction.NORTH);
+        var transmitter = new BlockPos(3, 4, -3);
+        helper.setBlock(transmitter, DATA_HATCH_TRANSMITTER.getBlock());
+        machine(helper, transmitter, MetaMachine.class).setFrontFacing(Direction.SOUTH);
+        var access = new BlockPos(4, 4, -3);
+        helper.setBlock(access, ADVANCED_DATA_ACCESS_HATCH.getBlock());
+        var energy = new BlockPos(3, 4, -5);
+        helper.setBlock(energy, ENERGY_INPUT_HATCH[GTValues.EV].getBlock());
+        var maintenance = new BlockPos(5, 4, -5);
+        helper.setBlock(maintenance, MAINTENANCE_HATCH.getBlock());
+        machine(helper, maintenance, MaintenanceHatchPartMachine.class).setMaintenanceProblems((byte) 0);
+        helper.assertTrue(bank.getPattern().checkPatternAt(bank.getMultiblockState(), false),
+                "Could not form the test Data Bank");
+        bank.onStructureFormed();
+        machine(helper, access, DataAccessHatchMachine.class).importItems.setStackInSlot(0, dataStick);
+        var container = machine(helper, energy, EnergyHatchPartMachine.class).energyContainer;
+        helper.onEachTick(() -> container.addEnergy(container.getEnergyCapacity()));
+        return bank;
+    }
+
+    private static void connectOpticalPipes(GameTestHelper helper, List<BlockPos> positions) {
+        for (var pos : positions) helper.setBlock(pos, OPTICAL_PIPES[0].get());
+        for (int index = 0; index < positions.size(); index++) {
+            var pipe = (OpticalPipeBlockEntity) helper.getBlockEntity(positions.get(index));
+            if (!pipe.isConnected(Direction.NORTH)) pipe.setConnection(Direction.NORTH, true, false);
+            Direction output = index == positions.size() - 1 ? Direction.DOWN : Direction.SOUTH;
+            if (!pipe.isConnected(output)) pipe.setConnection(output, true, false);
+        }
+    }
+
+    private static KeyCounter[] requestInputs(AEProcessingPattern pattern) {
+        return Arrays.stream(pattern.getInputs()).map(input -> {
+            var counter = new KeyCounter();
+            var primary = input.getPossibleInputs()[0];
+            counter.add(primary.what(), input.getMultiplier() * primary.amount());
+            return counter;
+        }).toArray(KeyCounter[]::new);
+    }
+
+    private static void installSources(AssemblyLineBus bus, ItemStack stack) {
+        var sources = new ItemStackHandler(1);
+        sources.setStackInSlot(0, stack);
+        var tag = new CompoundTag();
+        var state = new CompoundTag();
+        state.put("Sources", sources.serializeNBT());
+        tag.put("GregifiedEnergistics", state);
+        bus.loadFromItem(tag);
+    }
+
+    private static void assertItem(GameTestHelper helper, ItemBusPartMachine bus, ItemStack expected, int count) {
+        var actual = bus.getInventory().getStackInSlot(0);
+        helper.assertTrue(ItemStack.isSameItemSameTags(expected, actual) && actual.getCount() == count,
+                "Wrong item or amount in an ordered bus: " + actual);
+    }
+
+    private static Line placeLine(GameTestHelper helper, MachineDefinition bus) {
+        for (int x = 2; x < 7; x++) {
+            helper.setBlock(new BlockPos(x, 1, 0), CASING_STEEL_SOLID.get());
+            helper.setBlock(new BlockPos(x, 1, 1),
+                    x == 6 ? ITEM_EXPORT_BUS[0].getBlock() : ITEM_IMPORT_BUS[0].getBlock());
+            helper.setBlock(new BlockPos(x, 1, 2), CASING_STEEL_SOLID.get());
+            helper.setBlock(new BlockPos(x, 2, 0), CASING_LAMINATED_GLASS.get());
+            helper.setBlock(new BlockPos(x, 2, 1), CASING_ASSEMBLY_LINE.get());
+            helper.setBlock(new BlockPos(x, 2, 2), CASING_LAMINATED_GLASS.get());
+            helper.setBlock(new BlockPos(x, 3, 0), CASING_GRATE.get());
+            helper.setBlock(new BlockPos(x, 3, 1), CASING_ASSEMBLY_CONTROL.get());
+            helper.setBlock(new BlockPos(x, 3, 2), CASING_GRATE.get());
+            helper.setBlock(new BlockPos(x, 4, 1), CASING_STEEL_SOLID.get());
+        }
+        var start = new BlockPos(2, 3, 0);
+        helper.setBlock(start, ASSEMBLY_LINE.getBlock());
+        var controller = machine(helper, start, AssemblyLineMachine.class);
+        controller.setFrontFacing(Direction.NORTH);
+        var provider = new BlockPos(3, 3, 0);
+        helper.setBlock(provider, bus.getBlock());
+        var part = machine(helper, provider, AssemblyLineBus.class);
+        part.setFrontFacing(Direction.NORTH);
+        helper.setBlock(provider.north(), AEBlocks.CREATIVE_ENERGY_CELL.block());
+        helper.setBlock(new BlockPos(2, 4, 1), ENERGY_INPUT_HATCH[GTValues.EV].getBlock());
+        helper.setBlock(new BlockPos(2, 1, 0), FLUID_IMPORT_HATCH[GTValues.EV].getBlock());
+        helper.setBlock(new BlockPos(3, 1, 0), FLUID_IMPORT_HATCH[GTValues.EV].getBlock());
+        helper.assertTrue(controller.getPattern().checkPatternAt(controller.getMultiblockState(), false),
+                "The Assembly Line did not accept the addon data hatch");
+        controller.onStructureFormed();
+        return new Line(part, List.of(
+                machine(helper, new BlockPos(2, 1, 1), ItemBusPartMachine.class),
+                machine(helper, new BlockPos(3, 1, 1), ItemBusPartMachine.class),
+                machine(helper, new BlockPos(4, 1, 1), ItemBusPartMachine.class)), List.of(
+                machine(helper, new BlockPos(2, 1, 0), FluidHatchPartMachine.class),
+                machine(helper, new BlockPos(3, 1, 0), FluidHatchPartMachine.class)));
+    }
+
+    private static <T extends MetaMachine> T machine(GameTestHelper helper, BlockPos pos, Class<T> type) {
+        return type.cast(MetaMachine.getMachine(helper.getLevel(), helper.absolutePos(pos)));
+    }
+
+    private record Line(AssemblyLineBus bus, List<ItemBusPartMachine> items, List<FluidHatchPartMachine> fluids) {}
+}
