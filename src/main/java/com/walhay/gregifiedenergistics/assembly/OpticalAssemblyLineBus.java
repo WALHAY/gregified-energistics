@@ -8,10 +8,15 @@ import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.common.blockentity.OpticalPipeBlockEntity;
 import com.gregtechceu.gtceu.common.pipelike.optical.OpticalRoutePath;
 import com.gregtechceu.gtceu.common.recipe.condition.ResearchCondition;
+import com.lowdragmc.lowdraglib.gui.widget.ComponentPanelWidget;
+import com.lowdragmc.lowdraglib.gui.widget.Widget;
+import com.lowdragmc.lowdraglib.gui.widget.WidgetGroup;
 import com.lowdragmc.lowdraglib.syncdata.field.ManagedFieldHolder;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -63,6 +68,20 @@ public final class OpticalAssemblyLineBus extends AssemblyLineBus implements IOp
 
     private Direction opticalSide(Direction frontFacing) {
         return opticalSide == null || opticalSide == frontFacing ? frontFacing.getOpposite() : opticalSide;
+    }
+
+    @Override
+    protected Widget createSourceWidget() {
+        var section = new WidgetGroup(8, SOURCE_Y, 170, 12);
+        section.addWidget(new ComponentPanelWidget(0, 0, text -> text.add(opticalSideLabel(opticalSide())
+                .withStyle(ChatFormatting.DARK_GRAY))).setMaxWidthLimit(170)
+                .setHoverTooltips("gregifiedenergistics.optical_side_hint"));
+        return section;
+    }
+
+    private static MutableComponent opticalSideLabel(Direction side) {
+        return Component.translatable("gregifiedenergistics.optical_side",
+                Component.translatable("gregifiedenergistics.direction." + side.getName()));
     }
 
     private void updateOpticalPortModel(Direction frontFacing) {
@@ -155,8 +174,7 @@ public final class OpticalAssemblyLineBus extends AssemblyLineBus implements IOp
             updateOpticalPortModel(getFrontFacing());
             onChanged();
             invalidatePatterns();
-            player.displayClientMessage(Component.translatable("gregifiedenergistics.optical_side",
-                    Component.translatable("direction.minecraft." + gridSide.getName())), true);
+            player.displayClientMessage(opticalSideLabel(gridSide), true);
         }
         return InteractionResult.sidedSuccess(isRemote());
     }

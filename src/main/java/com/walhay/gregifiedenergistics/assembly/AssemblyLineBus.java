@@ -8,12 +8,16 @@ import appeng.api.networking.IManagedGridNode;
 import appeng.api.networking.crafting.ICraftingProvider;
 import appeng.api.stacks.KeyCounter;
 import appeng.crafting.pattern.AEProcessingPattern;
+import appeng.crafting.pattern.EncodedPatternItem;
 import com.gregtechceu.gtceu.api.capability.IControllable;
 import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.capability.recipe.IRecipeHandler;
 import com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability;
 import com.gregtechceu.gtceu.api.gui.GuiTextures;
+import com.gregtechceu.gtceu.api.gui.fancy.FancyMachineUIWidget;
+import com.gregtechceu.gtceu.api.gui.fancy.IFancyUIProvider;
+import com.gregtechceu.gtceu.api.gui.fancy.TabsWidget;
 import com.gregtechceu.gtceu.api.gui.widget.SlotWidget;
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
 import com.gregtechceu.gtceu.api.machine.feature.IDropSaveMachine;
@@ -25,10 +29,12 @@ import com.gregtechceu.gtceu.api.machine.trait.NotifiableItemStackHandler;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.common.machine.multiblock.electric.AssemblyLineMachine;
 import com.gregtechceu.gtceu.common.machine.owner.MachineOwner;
+import com.gregtechceu.gtceu.integration.ae2.gui.widget.slot.AEPatternViewSlotWidget;
 import com.gregtechceu.gtceu.integration.ae2.machine.feature.IGridConnectedMachine;
 import com.gregtechceu.gtceu.integration.ae2.machine.trait.GridNodeHolder;
 import com.gregtechceu.gtceu.utils.ResearchManager;
 import com.lowdragmc.lowdraglib.gui.texture.GuiTextureGroup;
+import com.lowdragmc.lowdraglib.gui.texture.IGuiTexture;
 import com.lowdragmc.lowdraglib.gui.texture.TextTexture;
 import com.lowdragmc.lowdraglib.gui.widget.ButtonWidget;
 import com.lowdragmc.lowdraglib.gui.widget.DraggableScrollableWidgetGroup;
@@ -43,6 +49,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -72,9 +79,11 @@ public class AssemblyLineBus extends TieredPartMachine
 
     protected static final ManagedFieldHolder FIELDS =
             new ManagedFieldHolder(AssemblyLineBus.class, MANAGED_FIELD_HOLDER);
+    protected static final int SOURCE_Y = 17;
     private static final String STATE = "GregifiedEnergistics";
     private static final String CARD_NAME = "gregifiedenergistics.assembly_line_settings";
     private static final int COLUMNS = 9;
+    private static final int VISIBLE_ROWS = 3;
     private static final int REFRESH_INTERVAL = 40;
 
     @Persisted
@@ -407,37 +416,80 @@ public class AssemblyLineBus extends TieredPartMachine
 
     @Override
     public Widget createUIWidget() {
-        int controlsY = sourceSlots > 0 ? 89 : 15;
-        var ui = new WidgetGroup(0, 0, 182, controlsY + 88);
-        ui.addWidget(new LabelWidget(5, 3, () -> online ? "gtceu.gui.me_network.online" :
-                "gtceu.gui.me_network.offline"));
-        if (isRemote() && sources.getSlots() != sourceSlots) sources.setSize(sourceSlots);
-        if (sources.getSlots() > 0) {
-            var grid = new DraggableScrollableWidgetGroup(5, 15, 173, 72).setDraggable(false).setYScrollBarWidth(7);
-            for (int slot = 0; slot < sources.getSlots(); slot++) {
-                grid.addWidget(new SlotWidget(sources, slot, slot % COLUMNS * 18, slot / COLUMNS * 18,
-                        true, true).setBackground(GuiTextures.SLOT));
-            }
-            ui.addWidget(grid);
-        }
-        ui.addWidget(new ButtonWidget(5, controlsY, 65, 16,
-                new GuiTextureGroup(GuiTextures.VANILLA_BUTTON,
+        var sourceView = createSourceWidget();
+        int inputY = SOURCE_Y + sourceView.getSize().height + 5;
+        int controlsY = inputY + 20;
+        var ui = new WidgetGroup(0, 0, 186, controlsY + 17);
+        ui.addWidget(new LabelWidget(8, 5, () -> online ? "gregifiedenergistics.me_online" :
+                "gregifiedenergistics.me_offline").setTextColor(0xFF373737).setDropShadow(false));
+        ui.addWidget(new LabelWidget(88, 5, () -> isFormed() ? "gregifiedenergistics.line_formed" :
+                "gregifiedenergistics.line_unformed").setTextColor(0xFF373737).setDropShadow(false));
+        ui.addWidget(sourceView);
+        ui.addWidget(new SlotWidget(inputInventory.storage, 0, 8, inputY, true, true)
+                .setBackground(GuiTextures.SLOT));
+        ui.addWidget(new LabelWidget(31, inputY + 5, "gregifiedenergistics.first_item_input")
+                .setTextColor(0xFF373737).setDropShadow(false));
+        ui.addWidget(new ButtonWidget(8, controlsY, 59, 16,
+                new GuiTextureGroup(GuiTextures.BUTTON,
                         new TextTexture(() -> enabled ? "gregifiedenergistics.enabled" :
-                                "gregifiedenergistics.disabled")), click -> {
+                                "gregifiedenergistics.disabled").setColor(0xFF202020).setDropShadow(false)), click -> {
                     if (!click.isRemote) setWorkingEnabled(!enabled);
-                }));
-        ui.addWidget(new ButtonWidget(73, controlsY, 105, 16,
-                new GuiTextureGroup(GuiTextures.VANILLA_BUTTON,
-                        new TextTexture(() -> "gregifiedenergistics.blocking." + blockingMode)), click -> {
+                }).setHoverTooltips("gregifiedenergistics.enabled_hint"));
+        ui.addWidget(new ButtonWidget(71, controlsY, 107, 16,
+                new GuiTextureGroup(GuiTextures.BUTTON,
+                        new TextTexture(() -> "gregifiedenergistics.blocking." + blockingMode)
+                                .setColor(0xFF202020).setDropShadow(false)), click -> {
                     if (click.isRemote) return;
                     blockingMode = (blockingMode + 1) % 3;
                     onChanged();
-                }));
-        ui.addWidget(new SlotWidget(inputInventory.storage, 0, 5, controlsY + 20, true, true)
-                .setBackground(GuiTextures.SLOT));
-        ui.addWidget(new LabelWidget(28, controlsY + 25, "gregifiedenergistics.first_item_input"));
-        ui.addWidget(new SubstitutionWidget(this, controlsY + 40));
+                }).setHoverTooltips("gregifiedenergistics.blocking_hint"));
         return ui;
+    }
+
+    @Override
+    public void attachSideTabs(TabsWidget tabs) {
+        super.attachSideTabs(tabs);
+        tabs.attachSubTab(new IFancyUIProvider() {
+            @Override
+            public Widget createMainPage(FancyMachineUIWidget widget) {
+                return new SubstitutionWidget(AssemblyLineBus.this);
+            }
+
+            @Override
+            public IGuiTexture getTabIcon() {
+                return GuiTextures.BUTTON_SWITCH_VIEW;
+            }
+
+            @Override
+            public Component getTitle() {
+                return Component.translatable("gregifiedenergistics.substitutions.title");
+            }
+        });
+    }
+
+    protected Widget createSourceWidget() {
+        if (isRemote() && sources.getSlots() != sourceSlots) sources.setSize(sourceSlots);
+        int rows = (sources.getSlots() + COLUMNS - 1) / COLUMNS;
+        int gridHeight = Math.min(rows, VISIBLE_ROWS) * 18;
+        var section = new WidgetGroup(8, SOURCE_Y, 170, gridHeight + 11);
+        section.addWidget(new LabelWidget(0, 0, "gregifiedenergistics.pattern_sources")
+                .setTextColor(0xFF373737).setDropShadow(false)
+                .setHoverTooltips("gregifiedenergistics.pattern_sources_hint"));
+        var grid = new DraggableScrollableWidgetGroup(0, 11, 170, gridHeight).setDraggable(false)
+                .setYScrollBarWidth(rows > VISIBLE_ROWS ? 7 : 0).setYBarStyle(GuiTextures.SLOT_DARK, GuiTextures.BUTTON);
+        for (int slot = 0; slot < sources.getSlots(); slot++) {
+            grid.addWidget(new AEPatternViewSlotWidget(sources, slot, slot % COLUMNS * 18, slot / COLUMNS * 18)
+                    .setOccupiedTexture(GuiTextures.SLOT)
+                    .setItemHook(stack -> {
+                        if (stack.getItem() instanceof EncodedPatternItem pattern) {
+                            var output = pattern.getOutput(stack);
+                            if (!output.isEmpty()) return output;
+                        }
+                        return stack;
+                    }).setBackground(GuiTextures.SLOT, GuiTextures.PATTERN_OVERLAY));
+        }
+        section.addWidget(grid);
+        return section;
     }
 
     List<AssemblyLinePatterns.Substitution> getSubstitutions() {

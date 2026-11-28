@@ -38,7 +38,7 @@ Both buses are crafted in the Assembly Line. The LuV recipe uses scanner researc
 
 Data Sticks in the LuV bus and recipes from the Data Bank generate AE2 processing patterns, including their fluid inputs. Use the same item and fluid order as the GregTech recipe when encoding patterns manually. GregTech checks research through the Assembly Line's own data hatch. The bus follows GregTech's destination order and checks that every input can fit before it accepts a craft. With ordered Assembly Line fluids enabled, use one single-tank input hatch per recipe fluid.
 
-The optical port starts on the side opposite the ME connection. Use a screwdriver on another side of the optical bus to select that side. Use the bus UI to change blocking mode or select an alternative ingredient for a recipe. Hover over a substitution to see the recipe ID. Sneak-right-click with an AE2 Memory Card to copy substitutions and right-click with the card to paste them.
+The optical port starts on the side opposite the ME connection. Use a screwdriver on another side of the optical bus to select that side. The bus screen shows the blocking mode and, on the optical bus, the current port direction. Open the **Ingredient substitutions** side tab to choose an alternative ingredient. Hover over the ingredient preview to see the recipe ID. Sneak-right-click with an AE2 Memory Card to copy substitutions and right-click with the card to paste them.
 
 Dismantling a bus retains its sources, substitutions, configuration, and pending CPU inputs in the dropped block. Place it again to resume delivery.
 
