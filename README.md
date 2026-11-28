@@ -25,6 +25,8 @@ Install the mod on both client and server. The port targets Java 17 and Minecraf
 
 ## Assembly Line automation
 
+In-game, hover over either bus item in your inventory and hold **G** (the default GuideME key) to open its interactive setup guide.
+
 Install either bus in the Assembly Line's **data hatch position**, where a grate would sit. Keep the regular ULV item input buses and fluid input hatches. Connect an ME cable to the front of the addon bus and route the Assembly Line's outputs back into ME to complete crafting jobs.
 
 | Machine | Tier | Pattern source |
