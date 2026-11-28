@@ -2,8 +2,6 @@ package com.walhay.gregifiedenergistics.assembly;
 
 import appeng.api.crafting.IPatternDetails;
 import appeng.api.crafting.PatternDetailsHelper;
-import appeng.api.implementations.items.IMemoryCard;
-import appeng.api.implementations.items.MemoryCardMessages;
 import appeng.api.networking.IManagedGridNode;
 import appeng.api.networking.crafting.ICraftingProvider;
 import appeng.api.stacks.KeyCounter;
@@ -15,26 +13,20 @@ import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.capability.recipe.IRecipeHandler;
 import com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability;
 import com.gregtechceu.gtceu.api.gui.GuiTextures;
-import com.gregtechceu.gtceu.api.gui.fancy.FancyMachineUIWidget;
-import com.gregtechceu.gtceu.api.gui.fancy.IFancyUIProvider;
-import com.gregtechceu.gtceu.api.gui.fancy.TabsWidget;
 import com.gregtechceu.gtceu.api.gui.widget.SlotWidget;
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
 import com.gregtechceu.gtceu.api.machine.feature.IDropSaveMachine;
-import com.gregtechceu.gtceu.api.machine.feature.IInteractedMachine;
 import com.gregtechceu.gtceu.api.machine.feature.IMachineLife;
 import com.gregtechceu.gtceu.api.machine.feature.multiblock.IMultiController;
 import com.gregtechceu.gtceu.api.machine.multiblock.part.TieredPartMachine;
 import com.gregtechceu.gtceu.api.machine.trait.NotifiableItemStackHandler;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.common.machine.multiblock.electric.AssemblyLineMachine;
-import com.gregtechceu.gtceu.common.machine.owner.MachineOwner;
 import com.gregtechceu.gtceu.integration.ae2.gui.widget.slot.AEPatternViewSlotWidget;
 import com.gregtechceu.gtceu.integration.ae2.machine.feature.IGridConnectedMachine;
 import com.gregtechceu.gtceu.integration.ae2.machine.trait.GridNodeHolder;
 import com.gregtechceu.gtceu.utils.ResearchManager;
 import com.lowdragmc.lowdraglib.gui.texture.GuiTextureGroup;
-import com.lowdragmc.lowdraglib.gui.texture.IGuiTexture;
 import com.lowdragmc.lowdraglib.gui.texture.TextTexture;
 import com.lowdragmc.lowdraglib.gui.widget.ButtonWidget;
 import com.lowdragmc.lowdraglib.gui.widget.DraggableScrollableWidgetGroup;
@@ -49,15 +41,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
@@ -74,14 +59,12 @@ import static com.gregtechceu.gtceu.api.GTValues.LuV;
 import static com.gregtechceu.gtceu.common.data.GTRecipeTypes.ASSEMBLY_LINE_RECIPES;
 
 public class AssemblyLineBus extends TieredPartMachine
-        implements ICraftingProvider, IGridConnectedMachine, IDropSaveMachine, IInteractedMachine, IControllable,
-        IMachineLife {
+        implements ICraftingProvider, IGridConnectedMachine, IDropSaveMachine, IControllable, IMachineLife {
 
     protected static final ManagedFieldHolder FIELDS =
             new ManagedFieldHolder(AssemblyLineBus.class, MANAGED_FIELD_HOLDER);
     protected static final int SOURCE_Y = 17;
     private static final String STATE = "GregifiedEnergistics";
-    private static final String CARD_NAME = "gregifiedenergistics.assembly_line_settings";
     private static final int COLUMNS = 9;
     private static final int VISIBLE_ROWS = 3;
     private static final int REFRESH_INTERVAL = 40;
@@ -103,7 +86,7 @@ public class AssemblyLineBus extends TieredPartMachine
     @Persisted
     private final NotifiableItemStackHandler inputInventory;
     private final AssemblyLineInputQueue queue = new AssemblyLineInputQueue(this::onChanged);
-    private final CompoundTag choices = new CompoundTag();
+    private CompoundTag legacyPreferences = new CompoundTag();
     private Map<ResourceLocation, GTRecipe> researchRecipes = Map.of();
     private List<IPatternDetails> patterns = List.of();
     private boolean patternsDirty = true;
@@ -252,7 +235,7 @@ public class AssemblyLineBus extends TieredPartMachine
                 }
             }
             for (var recipe : recipes.values()) {
-                var pattern = AssemblyLinePatterns.encode(recipe, getLevel(), this::getChoice);
+                var pattern = AssemblyLinePatterns.encode(recipe, getLevel(), this::legacyPreference);
                 if (pattern != null) available.add(pattern);
             }
         }
@@ -288,10 +271,9 @@ public class AssemblyLineBus extends TieredPartMachine
     @Override
     public boolean pushPattern(IPatternDetails details, KeyCounter[] supplied) {
         var controller = assemblyLine();
-        if (isBusy(controller) || patternsDirty || !(details instanceof AEProcessingPattern pattern) ||
-                !patterns.contains(pattern)) return false;
+        if (isBusy(controller) || patternsDirty || !patterns.contains(details)) return false;
 
-        var inputs = AssemblyLineInputs.read(pattern, supplied);
+        var inputs = AssemblyLineInputs.read(details, supplied);
         if (inputs == null) return false;
         var buses = itemBuses(controller);
         var hatches = fluidHatches(controller);
@@ -351,7 +333,7 @@ public class AssemblyLineBus extends TieredPartMachine
         var tag = new CompoundTag();
         var inventory = sources.serializeNBT();
         if (!inventory.getList("Items", Tag.TAG_COMPOUND).isEmpty()) tag.put("Sources", inventory);
-        if (!choices.isEmpty()) tag.put("Substitutions", choices.copy());
+        if (!legacyPreferences.isEmpty()) tag.put("Substitutions", legacyPreferences.copy());
         if (!enabled) tag.putBoolean("Enabled", false);
         if (blockingMode != 0) tag.putInt("Blocking", blockingMode);
         queue.save(tag);
@@ -375,8 +357,7 @@ public class AssemblyLineBus extends TieredPartMachine
             sources.deserializeNBT(sourceTag);
             sourceSlots = retainedSlots;
         }
-        choices.getAllKeys().stream().toList().forEach(choices::remove);
-        choices.merge(tag.getCompound("Substitutions"));
+        legacyPreferences = tag.getCompound("Substitutions").copy();
         enabled = !tag.contains("Enabled") || tag.getBoolean("Enabled");
         blockingMode = Math.max(0, Math.min(2, tag.getInt("Blocking")));
         queue.load(tag);
@@ -388,26 +369,8 @@ public class AssemblyLineBus extends TieredPartMachine
 
     protected void loadBusSettings(CompoundTag tag) {}
 
-    private ItemStack getChoice(ResourceLocation recipe, int slot) {
-        return ItemStack.of(choices.getCompound(recipe.toString()).getCompound(Integer.toString(slot)));
-    }
-
-    void changeSubstitution(AssemblyLinePatterns.Substitution entry, int direction) {
-        var previous = getChoice(entry.recipe(), entry.slot());
-        var candidates = entry.candidates();
-        int active = 0;
-        for (int index = 0; index < candidates.size(); index++) {
-            if (ItemStack.isSameItemSameTags(previous, candidates.get(index))) {
-                active = index;
-                break;
-            }
-        }
-        var selected = candidates.get(Math.floorMod(active + direction, candidates.size())).copyWithCount(1);
-        var recipe = choices.getCompound(entry.recipe().toString());
-        recipe.put(Integer.toString(entry.slot()), selected.save(new CompoundTag()));
-        choices.put(entry.recipe().toString(), recipe);
-        onChanged();
-        refreshPatterns(true);
+    private ItemStack legacyPreference(ResourceLocation recipe, int slot) {
+        return ItemStack.of(legacyPreferences.getCompound(recipe.toString()).getCompound(Integer.toString(slot)));
     }
 
     protected final void invalidatePatterns() {
@@ -446,27 +409,6 @@ public class AssemblyLineBus extends TieredPartMachine
         return ui;
     }
 
-    @Override
-    public void attachSideTabs(TabsWidget tabs) {
-        super.attachSideTabs(tabs);
-        tabs.attachSubTab(new IFancyUIProvider() {
-            @Override
-            public Widget createMainPage(FancyMachineUIWidget widget) {
-                return new SubstitutionWidget(AssemblyLineBus.this);
-            }
-
-            @Override
-            public IGuiTexture getTabIcon() {
-                return GuiTextures.BUTTON_SWITCH_VIEW;
-            }
-
-            @Override
-            public Component getTitle() {
-                return Component.translatable("gregifiedenergistics.substitutions.title");
-            }
-        });
-    }
-
     protected Widget createSourceWidget() {
         if (isRemote() && sources.getSlots() != sourceSlots) sources.setSize(sourceSlots);
         int rows = (sources.getSlots() + COLUMNS - 1) / COLUMNS;
@@ -492,37 +434,4 @@ public class AssemblyLineBus extends TieredPartMachine
         return section;
     }
 
-    List<AssemblyLinePatterns.Substitution> getSubstitutions() {
-        return researchRecipes.values().stream().flatMap(recipe -> AssemblyLinePatterns.substitutions(recipe).stream())
-                .toList();
-    }
-
-    ItemStack selectedSubstitution(AssemblyLinePatterns.Substitution entry) {
-        var selected = getChoice(entry.recipe(), entry.slot());
-        return entry.candidates().stream().filter(candidate -> ItemStack.isSameItemSameTags(candidate, selected))
-                .findFirst().orElse(entry.candidates().get(0));
-    }
-
-    @Override
-    public InteractionResult onUse(BlockState state, Level level, BlockPos pos, Player player,
-                                   InteractionHand hand, BlockHitResult hit) {
-        var stack = player.getItemInHand(hand);
-        if (!(stack.getItem() instanceof IMemoryCard card)) return InteractionResult.PASS;
-        if (!MachineOwner.canOpenOwnerMachine(player, this)) return InteractionResult.FAIL;
-        if (!isRemote()) {
-            if (player.isShiftKeyDown()) {
-                card.setMemoryCardContents(stack, CARD_NAME, choices.copy());
-                card.notifyUser(player, MemoryCardMessages.SETTINGS_SAVED);
-            } else if (CARD_NAME.equals(card.getSettingsName(stack))) {
-                choices.getAllKeys().stream().toList().forEach(choices::remove);
-                choices.merge(card.getData(stack));
-                onChanged();
-                refreshPatterns(true);
-                card.notifyUser(player, MemoryCardMessages.SETTINGS_LOADED);
-            } else {
-                card.notifyUser(player, MemoryCardMessages.INVALID_MACHINE);
-            }
-        }
-        return InteractionResult.sidedSuccess(isRemote());
-    }
 }

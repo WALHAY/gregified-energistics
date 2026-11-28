@@ -1,11 +1,20 @@
 package com.walhay.gregifiedenergistics.assembly;
 
+import appeng.api.config.Actionable;
+import appeng.api.crafting.IPatternDetails;
 import appeng.api.crafting.PatternDetailsHelper;
+import appeng.api.networking.crafting.CalculationStrategy;
+import appeng.api.networking.crafting.ICraftingPlan;
+import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEFluidKey;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.GenericStack;
 import appeng.api.stacks.KeyCounter;
+import appeng.blockentity.storage.DriveBlockEntity;
 import appeng.core.definitions.AEBlocks;
+import appeng.core.definitions.AEItems;
+import appeng.crafting.execution.CraftingCpuHelper;
+import appeng.crafting.inv.ListCraftingInventory;
 import appeng.crafting.pattern.AEProcessingPattern;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
@@ -36,6 +45,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
@@ -50,6 +60,9 @@ import net.minecraftforge.items.ItemStackHandler;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static com.gregtechceu.gtceu.common.data.GTBlocks.*;
 import static com.gregtechceu.gtceu.common.data.GTMachines.*;
@@ -127,8 +140,9 @@ public final class AssemblyLineGameTests {
         helper.succeedWhen(() -> {
             var patterns = line.bus().getAvailablePatterns();
             helper.assertTrue(patterns.size() == 1, "Data Stick did not provide its recipe");
-            var pattern = (AEProcessingPattern) patterns.get(0);
-            var restored = PatternDetailsHelper.decodePattern(pattern.getDefinition(), helper.getLevel());
+            var pattern = patterns.get(0);
+            var key = AEItemKey.fromTag(pattern.getDefinition().toTag());
+            var restored = PatternDetailsHelper.decodePattern(key, helper.getLevel());
             helper.assertTrue(pattern.equals(restored), "AE2 cannot restore the saved processing pattern");
             var fluids = AssemblyLineInputs.read(pattern, requestInputs(pattern)).fluids();
             helper.assertTrue(fluids.size() == 2 && fluids.get(0).amount() == 1152 && fluids.get(1).amount() == 1152,
@@ -140,6 +154,99 @@ public final class AssemblyLineGameTests {
             helper.assertTrue(ItemStack.isSameItemSameTags(dataStick, inventory.getStackInSlot(0)),
                     "Dismantling did not retain the researched Data Stick");
         });
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 120)
+    public static void selectsStoredAlternativesForOrderedInputs(GameTestHelper helper) {
+        if (!ConfigHolder.INSTANCE.machines.enableResearch) {
+            helper.succeed();
+            return;
+        }
+        var line = placeLine(helper, ME_ASSEMBLY_LINE_BUS);
+        var id = GregifiedEnergisticsMod.id("test_stored_alternatives");
+        var recipe = ASSEMBLY_LINE_RECIPES.recipeBuilder(id)
+                .inputItems(Ingredient.of(Items.CHARCOAL, Items.COAL), 2)
+                .inputItems(Items.COAL, 2).outputItems(Items.DIAMOND).duration(20).buildRawRecipe();
+        ASSEMBLY_LINE_RECIPES.addDataStickEntry(id.toString(), recipe);
+        var stick = GTItems.TOOL_DATA_STICK.asStack();
+        ResearchManager.writeResearchToNBT(stick.getOrCreateTag(), id.toString(), ASSEMBLY_LINE_RECIPES);
+        installSources(line.bus(), stick);
+
+        var choices = new CompoundTag();
+        var slots = new CompoundTag();
+        slots.put("0", Items.COAL.getDefaultInstance().save(new CompoundTag()));
+        choices.put(recipe.id.toString(), slots);
+        var state = new CompoundTag();
+        state.put("Substitutions", choices);
+        var saved = new CompoundTag();
+        saved.put("GregifiedEnergistics", state);
+        line.bus().loadFromItem(saved);
+
+        var coal = AEItemKey.of(Items.COAL);
+        var charcoal = AEItemKey.of(Items.CHARCOAL);
+        var diamond = AEItemKey.of(Items.DIAMOND);
+        var drivePos = new BlockPos(1, 0, 1);
+        helper.setBlock(drivePos, AEBlocks.DRIVE.block());
+        var drive = (DriveBlockEntity) helper.getBlockEntity(drivePos);
+        drive.getInternalInventory().setItemDirect(0, AEItems.ITEM_CELL_1K.stack());
+        helper.setBlock(new BlockPos(3, 0, 1), AEBlocks.CRAFTING_STORAGE_1K.block());
+        var source = IActionSource.ofMachine(line.bus());
+        var future = new AtomicReference<Future<ICraftingPlan>>();
+
+        helper.startSequence().thenWaitUntil(() -> {
+            helper.assertTrue(line.bus().getMainNode().isActive(), "Assembly Line Bus has no ME channel");
+            var grid = line.bus().getMainNode().getGrid();
+            helper.assertTrue(drive.getMainNode().isActive() && drive.getMainNode().getGrid() == grid,
+                    "ME Drive did not join the grid");
+            helper.assertFalse(grid.getCraftingService().getCpus().isEmpty(), "Crafting CPU did not join the grid");
+            helper.assertFalse(grid.getCraftingService().getCraftingFor(diamond).isEmpty(), "Research pattern is missing");
+        }).thenExecute(() -> {
+            var grid = line.bus().getMainNode().getGrid();
+            var crafting = grid.getCraftingService();
+            var available = crafting.getCraftingFor(diamond);
+            helper.assertTrue(available.size() == 1, "Research should expose a single pattern for the recipe");
+            var pattern = available.iterator().next();
+            helper.assertTrue(pattern instanceof GeneratedAssemblyLinePattern, "Research did not expose alternatives");
+            var flexible = Arrays.stream(pattern.getInputs()).filter(input -> input.getPossibleInputs().length > 1)
+                    .findFirst().orElseThrow();
+            helper.assertTrue(coal.equals(flexible.getPossibleInputs()[0].what()), "Legacy preference lost its priority");
+
+            var storage = new ListCraftingInventory(key -> {});
+            storage.list.add(coal, 3);
+            storage.list.add(charcoal, 1);
+            var supplied = CraftingCpuHelper.extractPatternInputs(pattern, storage, helper.getLevel(),
+                    new KeyCounter(), new KeyCounter());
+            helper.assertTrue(supplied == null, "AE2 split a position between different item types");
+
+            var inventory = grid.getStorageService().getInventory();
+            helper.assertTrue(inventory.insert(coal, 2, Actionable.MODULATE, source) == 2, "Could not stock coal");
+            helper.assertTrue(inventory.insert(charcoal, 2, Actionable.MODULATE, source) == 2, "Could not stock charcoal");
+            future.set(crafting.beginCraftingCalculation(helper.getLevel(), () -> source, diamond, 1,
+                    CalculationStrategy.REPORT_MISSING_ITEMS));
+        }).thenWaitUntil(() -> helper.assertTrue(future.get().isDone(), "AE2 calculation is pending"))
+                .thenExecute(() -> {
+                    var plan = completedPlan(future.get());
+                    helper.assertFalse(plan.simulation(), "AE2 did not plan a craft using the stored alternative");
+                    helper.assertTrue(plan.usedItems().get(coal) == 2 && plan.usedItems().get(charcoal) == 2,
+                            "AE2 chose the wrong ingredients");
+                    var result = line.bus().getMainNode().getGrid().getCraftingService()
+                            .submitJob(plan, null, null, false, source);
+                    helper.assertTrue(result.successful(), "AE2 refused the crafting job: " + result.errorCode());
+                }).thenWaitUntil(() -> {
+            assertItem(helper, line.items().get(0), Items.CHARCOAL.getDefaultInstance(), 2);
+            assertItem(helper, line.items().get(1), Items.COAL.getDefaultInstance(), 2);
+        }).thenExecute(() -> ASSEMBLY_LINE_RECIPES.removeDataStickEntry(id.toString(), recipe)).thenSucceed();
+    }
+
+    private static ICraftingPlan completedPlan(Future<ICraftingPlan> future) {
+        try {
+            return future.get();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("AE2 planning interrupted", e);
+        } catch (ExecutionException e) {
+            throw new IllegalStateException("AE2 planning failed", e.getCause());
+        }
     }
 
     @GameTest(template = "arena", timeoutTicks = 160)
@@ -306,7 +413,7 @@ public final class AssemblyLineGameTests {
         }
     }
 
-    private static KeyCounter[] requestInputs(AEProcessingPattern pattern) {
+    private static KeyCounter[] requestInputs(IPatternDetails pattern) {
         return Arrays.stream(pattern.getInputs()).map(input -> {
             var counter = new KeyCounter();
             var primary = input.getPossibleInputs()[0];

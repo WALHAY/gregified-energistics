@@ -2,6 +2,7 @@ package com.walhay.gregifiedenergistics;
 
 import com.gregtechceu.gtceu.api.machine.MachineDefinition;
 import com.gregtechceu.gtceu.api.registry.registrate.GTRegistrate;
+import com.walhay.gregifiedenergistics.assembly.GeneratedAssemblyLinePattern;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
@@ -19,6 +20,7 @@ public final class GregifiedEnergisticsMod {
     public GregifiedEnergisticsMod() {
         REGISTRATE.registerRegistrate();
         var bus = FMLJavaModLoadingContext.get().getModEventBus();
+        GeneratedAssemblyLinePattern.register(bus);
         bus.addGenericListener(MachineDefinition.class, GregifiedEnergisticsMachines::register);
         bus.addListener(this::addCreativeItems);
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, GregifiedEnergisticsConfig.SPEC);

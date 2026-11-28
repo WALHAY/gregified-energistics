@@ -1,5 +1,6 @@
 package com.walhay.gregifiedenergistics.assembly;
 
+import appeng.api.crafting.IPatternDetails;
 import appeng.api.crafting.PatternDetailsHelper;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.GenericStack;
@@ -19,6 +20,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.function.BiFunction;
 
@@ -26,46 +28,41 @@ final class AssemblyLinePatterns {
 
     private AssemblyLinePatterns() {}
 
-    record Substitution(ResourceLocation recipe, int slot, List<ItemStack> candidates) {}
-
-    static List<Substitution> substitutions(GTRecipe recipe) {
-        List<Substitution> result = new ArrayList<>();
-        var inputs = recipe.getInputContents(ItemRecipeCapability.CAP);
-        for (int slot = 0; slot < inputs.size(); slot++) {
-            var ingredient = ItemRecipeCapability.CAP.of(inputs.get(slot).content);
-            var candidates = candidates(ingredient);
-            if (candidates.size() > 1) result.add(new Substitution(recipe.id, slot, candidates));
-        }
-        return result;
-    }
-
     @Nullable
-    static AEProcessingPattern encode(GTRecipe recipe, Level level,
-                                      BiFunction<ResourceLocation, Integer, ItemStack> choice) {
-        List<GenericStack> inputs = new ArrayList<>();
+    static IPatternDetails encode(GTRecipe recipe, Level level,
+                                  BiFunction<ResourceLocation, Integer, ItemStack> legacyPreference) {
+        List<List<GenericStack>> inputs = new ArrayList<>();
         List<GenericStack> outputs = new ArrayList<>();
         int slot = 0;
         for (var content : recipe.getInputContents(ItemRecipeCapability.CAP)) {
+            if (!deterministic(content)) return null;
             var ingredient = ItemRecipeCapability.CAP.of(content.content);
-            var candidates = candidates(ingredient);
-            ItemStack preferred = choice.apply(recipe.id, slot++);
-            var selected = candidates.stream().filter(item -> ItemStack.isSameItemSameTags(item, preferred))
-                    .findFirst();
-            var stack = selected.orElse(candidates.isEmpty() ? ItemStack.EMPTY : candidates.get(0));
-            if (stack.isEmpty() || !deterministic(content)) return null;
-            var key = AEItemKey.of(stack);
-            int amount = ingredient instanceof SizedIngredient sized ? sized.getAmount() : stack.getCount();
-            if (key == null || amount <= 0) return null;
-            inputs.add(new GenericStack(key, amount));
+            var preferred = legacyPreference.apply(recipe.id, slot++);
+            var options = new LinkedHashSet<GenericStack>();
+            GenericStack first = null;
+            for (var stack : candidates(ingredient)) {
+                var key = AEItemKey.of(stack);
+                int amount = ingredient instanceof SizedIngredient sized ? sized.getAmount() : stack.getCount();
+                if (key == null || amount <= 0) continue;
+                var option = new GenericStack(key, amount);
+                options.add(option);
+                if (ItemStack.isSameItemSameTags(stack, preferred)) first = option;
+            }
+            if (options.isEmpty()) return null;
+            var ordered = new ArrayList<>(options);
+            if (first != null) {
+                ordered.remove(first);
+                ordered.add(0, first);
+            }
+            inputs.add(ordered);
         }
         for (var content : recipe.getInputContents(FluidRecipeCapability.CAP)) {
             var ingredient = FluidRecipeCapability.CAP.of(content.content);
             if (!deterministic(content) || ingredient instanceof IntProviderFluidIngredient) return null;
-            var fluids = ingredient.getStacks();
-            if (fluids.length == 0) return null;
-            var stack = GenericStack.fromFluidStack(fluids[0]);
-            if (stack == null || stack.amount() <= 0) return null;
-            inputs.add(stack);
+            var options = Arrays.stream(ingredient.getStacks()).map(GenericStack::fromFluidStack)
+                    .filter(stack -> stack != null && stack.amount() > 0).distinct().toList();
+            if (options.isEmpty()) return null;
+            inputs.add(options);
         }
 
         for (var content : recipe.getOutputContents(ItemRecipeCapability.CAP)) {
@@ -89,10 +86,12 @@ final class AssemblyLinePatterns {
         }
         if (inputs.isEmpty() || inputs.size() > AEProcessingPattern.MAX_INPUT_SLOTS ||
                 outputs.isEmpty() || outputs.size() > AEProcessingPattern.MAX_OUTPUT_SLOTS) return null;
-        var encoded = PatternDetailsHelper.encodeProcessingPattern(inputs.toArray(GenericStack[]::new),
-                outputs.toArray(GenericStack[]::new));
-        return PatternDetailsHelper.decodePattern(encoded, level) instanceof AEProcessingPattern pattern ? pattern :
-                null;
+        if (inputs.stream().anyMatch(options -> options.size() > 1)) {
+            return GeneratedAssemblyLinePattern.encode(inputs, outputs);
+        }
+        var exactInputs = inputs.stream().map(options -> options.get(0)).toArray(GenericStack[]::new);
+        var encoded = PatternDetailsHelper.encodeProcessingPattern(exactInputs, outputs.toArray(GenericStack[]::new));
+        return PatternDetailsHelper.decodePattern(encoded, level);
     }
 
     private static List<ItemStack> candidates(Ingredient ingredient) {

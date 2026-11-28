@@ -1,10 +1,10 @@
 {
   "block.gregifiedenergistics.me_assembly_line_bus": "МЭ-шина сборочной линии",
   "block.gregifiedenergistics.me_assembly_line_optical_bus": "Оптическая МЭ-шина сборочной линии",
+  "item.gregifiedenergistics.assembly_line_pattern": "Шаблон сборочной линии",
   "gregifiedenergistics.bus.tooltip": "Заменяет первую входную шину ULV сборочной линии. Подаёт ингредиенты по порядку из рецептов на носителях данных и в шаблонах обработки AE2.",
   "gregifiedenergistics.optical_bus.tooltip": "Заменяет первую входную шину ULV сборочной линии. Подаёт ингредиенты по порядку для рецептов, доступных по оптическим трубам.",
   "gregifiedenergistics.first_item_input": "Первый входной слот",
-  "gregifiedenergistics.assembly_line_settings": "Замены ингредиентов сборочной линии",
   "gregifiedenergistics.me_online": "МЭ: §2В сети",
   "gregifiedenergistics.me_offline": "МЭ: §4Не в сети",
   "gregifiedenergistics.line_formed": "Линия собрана",
@@ -25,12 +25,5 @@
   "gregifiedenergistics.direction.north": "Север",
   "gregifiedenergistics.direction.south": "Юг",
   "gregifiedenergistics.direction.east": "Восток",
-  "gregifiedenergistics.direction.west": "Запад",
-  "gregifiedenergistics.substitutions.title": "Замены ингредиентов",
-  "gregifiedenergistics.substitutions.previous": "Предыдущий ингредиент",
-  "gregifiedenergistics.substitutions.next": "Следующий ингредиент",
-  "gregifiedenergistics.substitutions.cycle": "Заменить ингредиент",
-  "gregifiedenergistics.substitutions.cycle_hint": "Использовать следующий подходящий ингредиент для этого входа.",
-  "gregifiedenergistics.substitutions.current": "%1$s/%2$s · Вход %3$s",
-  "gregifiedenergistics.substitutions.empty": "Нет замен ингредиентов"
+  "gregifiedenergistics.direction.west": "Запад"
 }

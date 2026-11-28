@@ -1,10 +1,10 @@
 {
   "block.gregifiedenergistics.me_assembly_line_bus": "ME Assembly Line Bus",
   "block.gregifiedenergistics.me_assembly_line_optical_bus": "ME Assembly Line Optical Bus",
+  "item.gregifiedenergistics.assembly_line_pattern": "Assembly Line Pattern",
   "gregifiedenergistics.bus.tooltip": "Replaces the first ULV input bus in an Assembly Line. Supplies ordered inputs from Data Sticks and AE2 processing patterns.",
   "gregifiedenergistics.optical_bus.tooltip": "Replaces the first ULV input bus in an Assembly Line. Supplies ordered inputs for recipes available through optical pipes.",
   "gregifiedenergistics.first_item_input": "First item input",
-  "gregifiedenergistics.assembly_line_settings": "Assembly Line Substitutions",
   "gregifiedenergistics.me_online": "ME: §2Online",
   "gregifiedenergistics.me_offline": "ME: §4Offline",
   "gregifiedenergistics.line_formed": "Line formed",
@@ -25,12 +25,5 @@
   "gregifiedenergistics.direction.north": "North",
   "gregifiedenergistics.direction.south": "South",
   "gregifiedenergistics.direction.east": "East",
-  "gregifiedenergistics.direction.west": "West",
-  "gregifiedenergistics.substitutions.title": "Ingredient substitutions",
-  "gregifiedenergistics.substitutions.previous": "Previous ingredient",
-  "gregifiedenergistics.substitutions.next": "Next ingredient",
-  "gregifiedenergistics.substitutions.cycle": "Change ingredient",
-  "gregifiedenergistics.substitutions.cycle_hint": "Use the next valid ingredient for this input.",
-  "gregifiedenergistics.substitutions.current": "%1$s/%2$s · Input %3$s",
-  "gregifiedenergistics.substitutions.empty": "No ingredient substitutions"
+  "gregifiedenergistics.direction.west": "West"
 }

@@ -38,9 +38,13 @@ Both buses are crafted in the Assembly Line. The LuV recipe uses scanner researc
 
 Data Sticks in the LuV bus and recipes from the Data Bank generate AE2 processing patterns, including their fluid inputs. Use the same item and fluid order as the GregTech recipe when encoding patterns manually. GregTech checks research through the Assembly Line's own data hatch. The bus follows GregTech's destination order and checks that every input can fit before it accepts a craft. With ordered Assembly Line fluids enabled, use one single-tank input hatch per recipe fluid.
 
-The optical port starts on the side opposite the ME connection. Use a screwdriver on another side of the optical bus to select that side. The bus screen shows the blocking mode and, on the optical bus, the current port direction. Open the **Ingredient substitutions** side tab to choose an alternative ingredient. Hover over the ingredient preview to see the recipe ID. Sneak-right-click with an AE2 Memory Card to copy substitutions and right-click with the card to paste them.
+For patterns generated from research, AE2 automatically uses available variants accepted by the GregTech recipe. Each input takes its full quantity of a single variant. Existing substitution settings give those variants first priority. Manually encoded AE2 patterns use their encoded inputs.
 
-Dismantling a bus retains its sources, substitutions, configuration, and pending CPU inputs in the dropped block. Place it again to resume delivery.
+The optical port starts on the side opposite the ME connection. Use a screwdriver on another side of the optical bus to select that side. The bus screen shows the blocking mode and, on the optical bus, the current port direction.
+
+Before upgrading from a build with manual substitutions, finish any active ME jobs that use generated patterns with alternative inputs. New jobs use the updated pattern format.
+
+Dismantling a bus retains its sources, saved preferences, configuration, and pending CPU inputs in the dropped block. Place it again to resume delivery.
 
 ## Migrating from Minecraft 1.12.2
 
